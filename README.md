@@ -1,95 +1,87 @@
-# 점자 안내판 3D 생성기 🖐️
+# Braille Sign — 점자 안내판 3D 생성기
 
-## 이게 뭐예요?
+문구를 입력하면 **한국 점자 규정에 맞는 3D 프린팅용 점자 안내판(STL)** 을 만들어 주는 웹앱. 설치 없이 브라우저에서 돌아간다.
 
-앞이 보이지 않는 사람들은 손끝으로 **볼록한 점**을 만져서 글을 읽어요. 이 점들을 **점자**라고 해요.
-엘리베이터 버튼이나 화장실 문 옆에 붙어 있는 오돌토돌한 판, 본 적 있지요? 그게 바로 점자 안내판이에요.
+**👉 바로 쓰기: https://hahahajsrjung-sketch.github.io/braille-sign/**
 
-이 프로그램은 **여러분이 쓴 글자를 점자로 바꿔서, 3D 프린터로 뽑을 수 있는 안내판 설계도(STL 파일)로 만들어 줘요.**
+> "점자는 아무렇게나 찍으면 안 된다. '나이'를 잘못 줄여 쓰면 '니'로 읽힌다.
+> 규정을 지키지 않은 점자판은 장식이지 안내판이 아니다."
 
-예를 들어 "열림"이라고 입력하면:
+## 무엇을 하나
 
-1. 컴퓨터가 "열림"을 점자 규칙에 맞게 점들로 바꿔요 → ⠳⠐⠕⠢
-2. 판 위쪽에는 눈으로 읽는 글자, 아래쪽에는 손으로 읽는 점자를 예쁘게 배치해요
-3. "STL 다운로드" 버튼을 누르면 3D 프린터가 알아듣는 파일이 나와요
-4. 3D 프린터로 출력하면 진짜 만질 수 있는 점자 안내판 완성! 🎉
+"열림"이라고 치면, 점자 규정대로 점역하고 → 표준 규격의 볼록한 점과 양각 글자를 판 위에 배치하고 → 슬라이서에 바로 넣을 수 있는 STL을 내려준다.
 
-## 왜 만들었어요?
-
-점자 안내판은 시각장애인에게 꼭 필요하지만, 주문 제작하면 비싸고 오래 걸려요.
-이 프로그램이 있으면 **누구나 학교나 도서관의 3D 프린터로 직접** 만들 수 있어요.
-영어 점자를 만들어 주는 프로그램은 외국에 있었지만, **한글 점자를 규칙대로 정확하게** 만들어 주는 것은 이게 처음이에요.
-
-## 어떻게 써요?
-
-인터넷만 있으면 돼요. 사이트에 들어가서:
-
-1. **문구 입력** — "열림", "화장실", "2층 회의실"처럼 만들고 싶은 말을 써요 (한글, 영어, 숫자 다 돼요)
-2. **미리보기 확인** — 화면에서 3D 모양을 돌려보며 확인해요
-3. **STL 다운로드** — 버튼 한 번이면 끝!
-4. 파일을 3D 프린터 프로그램(슬라이서)에 넣고 출력해요
-
-판 크기는 자동으로 맞춰 주고, 원하면 직접 정할 수도 있어요 (예: 가로 70mm × 세로 30mm).
-
-## 점자는 아무렇게나 찍으면 안 돼요!
-
-점자는 점 하나하나의 **크기와 간격이 법으로 정해져** 있어요. 점이 너무 작거나 촘촘하면 손끝으로 읽을 수 없거든요.
-그리고 한글 점자에는 **약자**라는 줄임 규칙이 있어서, 이걸 지키지 않으면 시각장애인이 전혀 다른 글자로 읽게 돼요.
-(예: "나이"를 잘못 줄여 쓰면 "니"로 읽혀요!)
-
-그래서 이 프로그램은:
-
-- 국립국어원의 **한국 점자 규정(2024년 개정)** 을 그대로 따라요
-- 점 크기·간격도 표준 규격(점 지름 1.5mm, 점 높이 0.7mm, 점 사이 2.5mm...)을 지켜요
-- 점자 변환이 정확한지 **자동 검사 59가지**를 통과했어요
-
----
-
-## 기술 문서 (개발자용)
-
-### 실행
-
-```bash
-python3 -m http.server 8765   # 프로젝트 폴더에서
-# 브라우저에서 http://localhost:8765
+```
+⌨️ 문구 "열림"  (한글·영어·숫자, 여러 줄)
+   │
+   ▼
+┌────────────── 🧠 점역 — 한국 점자 규정 2024 ──────────────┐
+│  braillify(Rust→wasm) ⇆ 내장 엔진(교차 검증·글자별 해설)   │
+│  약자·된소리표·붙임표·수표·로마자표 → ⠳⠐⠕⠢               │
+└────────────────────────────┬──────────────────────────────┘
+                             ▼
+┌────────────── 📐 3D 형상 ──────────────────────────────────┐
+│  점자: 돔형 솔리드 — 지름 1.5 · 높이 0.7 · 점간 2.5mm      │
+│        (표준 규격 고정, 판 크기만 가변)                     │
+│  묵자: 나눔고딕 글리프 → 윤곽/구멍 분류 → earcut → 양각    │
+│  판:   자동/수동 크기, 라운드 모서리, SightSpace 각인       │
+└────────────────────────────┬──────────────────────────────┘
+                             ▼
+              🖨️ 바이너리 STL (매니폴드 보장) → 3D 프린터
 ```
 
-빌드 과정 없는 순수 정적 웹앱. 테스트: `node test/test.mjs` (점역 정답 + STL 매니폴드 검증).
+기본 레이아웃은 ADA 사인 스타일 — **위에는 눈으로 읽는 글자(양각 0.8mm), 아래에는 손으로 읽는 점자**. "점자만" 모드도 있다.
 
-### 구조
+## 실제 변환 예 — 규정이 왜 중요한가
+
+전부 실제 출력이다. 한 글자만 틀려도 시각장애인에게는 다른 말이 된다.
+
+| 입력 | 규정을 모르면 | 이 프로그램 (근거 조항) |
+|---|---|---|
+| 나이 | ⠉⠕ — **"니"로 읽힘** | ⠉⠣⠕ — 약자 뒤 모음이 오면 ㅏ를 살려 적음 (제17항) |
+| 팠 | ⠙⠌ — **"폐"와 동형** | ⠙⠣⠌ — '팠'만은 풀어 적는 예외 (제17항 붙임) |
+| 3명 | ⠼⠉⠑⠻ — ㅁ이 **숫자 5와 동형** | ⠼⠉⠀⠑⠻ — 한 칸 띄어 적음 (제38항) |
+| 정 | ⠨⠎⠶ — 3칸 낭비 | ⠨⠻ — ㅈ + '영' 약자 (제16항) |
+| 흙 | ⠚⠪⠂⠁ — 4칸 | ⠚⠮⠁ — 겹받침에 걸치는 '을' 약자 (제15항) |
+
+정확성 검증: 국립국어원 규정 원문 PDF의 점자 글리프를 디코드해 전체 표를 대조했고, [braillify](https://github.com/dev-five-git/braillify)와 129개 단어 교차 검증, 자동 테스트 59건이 돌아간다. 물리 규격(점 지름 1.5~1.6, 높이 0.6~0.9, 점간 2.3~2.5, 칸간 5.5~7.6, 줄간 10mm~)도 규정 범위 안의 기본값을 쓴다.
+
+## 빠른 시작
+
+그냥 쓰려면 → https://hahahajsrjung-sketch.github.io/braille-sign/
+
+로컬 실행 (빌드 없음):
+
+```bash
+git clone https://github.com/hahahajsrjung-sketch/braille-sign
+cd braille-sign
+python3 -m http.server 8765     # → http://localhost:8765
+```
+
+테스트:
+
+```bash
+node test/test.mjs               # 점역 정답 57건 + STL 매니폴드 검증
+```
+
+쓰는 법: 문구 입력 → 판 크기 자동(또는 70×30 같이 직접 입력) → 3D 미리보기 확인 → **STL 다운로드** → 슬라이서에서 출력. 점이 위를 향하게, FDM은 노즐 0.4mm·레이어 0.1~0.15mm, 점 품질은 레진(SLA)이 가장 좋다.
+
+## 구조
 
 | 파일 | 역할 |
 |---|---|
-| `braille.js` | 내장 점역 엔진 (한국 점자 규정: 약자·된소리·붙임표·수표·로마자표, UEB 영어) — 글자별 해설 + 폴백 |
-| `vendor/braillify/` | [braillify](https://github.com/dev-five-git/braillify) v2.0.1 (Apache-2.0) — 2024 개정 규정 기반 Rust/wasm 점역기, 메인 엔진 |
-| `geometry.js` | 점자 배치 → 닫힌 매니폴드 메시(돔/원뿔대 점) → 바이너리 STL |
-| `textgeo.js` | 폰트 글리프 → 양각 텍스트 (곡선 평탄화 → 외곽/구멍 분류 → earcut 삼각분할 → 압출) |
-| `app.js` | UI, Three.js 3D 미리보기(WebGL 없으면 2D만), STL 다운로드 |
-| `vendor/opentype/`, `vendor/earcut/` | [opentype.js](https://github.com/opentypejs/opentype.js) (MIT), [earcut](https://github.com/mapbox/earcut) (ISC) |
-| `vendor/fonts/` | 나눔고딕 볼드 (네이버, OFL) — 묵자·SightSpace 각인용 |
+| `braille.js` | 내장 점역 엔진 — 약자·된소리·붙임표·수표·로마자표·UEB 영어. 글자별 해설 + 폴백 |
+| `vendor/braillify/` | [braillify](https://github.com/dev-five-git/braillify) v2.0.1 (Apache-2.0) — 2024 개정 규정 wasm 점역기, 메인 엔진 |
+| `geometry.js` | 점자 배치 → 닫힌 매니폴드 메시(돔/원뿔대) → 바이너리 STL |
+| `textgeo.js` | 폰트 글리프 → 양각 텍스트 (곡선 평탄화 → 외곽/구멍 분류 → earcut → 압출) |
+| `app.js` | UI · Three.js 3D 미리보기(WebGL 없으면 2D) · STL 다운로드 |
+| `vendor/` | [opentype.js](https://github.com/opentypejs/opentype.js)(MIT) · [earcut](https://github.com/mapbox/earcut)(ISC) · 나눔고딕 볼드(OFL) |
 
-### 표시 방식
+## 비슷한 도구는 없었나
 
-- **글자(묵자) + 점자 (기본)** — ADA 사인 스타일: 위에 나눔고딕 양각 글자(돌출 0.8mm), 아래 점자
-- **점자만** — 점자 블록만
-- 우측 아래 "SightSpace" 양각 각인 (5mm, 기본 켜짐)
-
-### 점자 물리 규격 (기본값, 한국 점자 규정 2024)
-
-점 지름 1.5mm (1.5~1.6) · 점 높이 0.7mm (표지판 0.6~0.9) · 점간 2.5mm (2.3~2.5) · 칸간 6.0mm (5.5~7.6) · 줄간 10.0mm.
-점자 크기는 표준 고정 — 판 크기만 조절.
-
-### 3D 프린팅 팁
-
-- 점이 위를 향하게 출력. FDM: 노즐 0.4mm, 레이어 0.1~0.15mm. 점 품질은 레진(SLA)이 가장 좋음
-- 출력 후 점 높이가 0.6mm 이상인지 손끝으로 확인
-
-### 참고한 오픈소스 (조사 2026-07)
-
-[braillify](https://github.com/dev-five-git/braillify) · [hangul-braille-converter](https://github.com/hyonzin/hangul-braille-converter) · [CrystalDot](https://github.com/dawidpieper/CrystalDot) · [3D-Printed-Braille-Labels](https://github.com/makersmakingchange/3D-Printed-Braille-Labels) · [braille-stl-generator-openscad](https://github.com/BrennenJohnston/braille-stl-generator-openscad) · [BrailleRap](https://github.com/braillerap/BrailleRap)
-
-한글 점자를 규정(약자 포함)대로 점역해 바로 STL까지 만들어 주는 도구는 조사 시점에 없었음.
+영어권에는 있다 — [TouchSee](https://touchsee.me/), [Brailio](https://brailio.com/)(상용), [CrystalDot](https://github.com/dawidpieper/CrystalDot), [OpenSCAD 라벨](https://github.com/makersmakingchange/3D-Printed-Braille-Labels) 등. 전부 영어 점자(UEB)·ADA 규격 기준이다.
+**한글 점자를 약자까지 규정대로 점역해서 바로 STL로 만들어 주는 도구는 조사 시점(2026-07) 기준 이것이 유일하다.**
 
 ---
 
-Made with ❤️ by **SightSpace**
+Made with ❤️ by **SightSpace** — 같은 미션의 프로젝트: [blind-guide](https://github.com/hahahajsrjung-sketch/blind-guide) (시각 상태에 맞춰 예술 작품을 말로 설명해 주는 웨어러블 AI)
