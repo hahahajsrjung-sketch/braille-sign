@@ -86,16 +86,17 @@
       };
     }
 
-    // 자동 크기 (브랜드 각인 켜져 있으면 하단·폭 공간 확보)
+    // 자동 크기 (브랜드 각인 켜져 있으면 하단에 전용 영역 확보)
     const brandOn = els.brandMark.checked && !!fontState.font;
     const brandW = BRAND_EM * 5.0;  // "SightSpace" 폭 근사 (em × 글자수 비례)
     const brandH = BRAND_EM * 0.78; // 캡높이 근사
+    const brandZone = brandOn ? brandH + 3 : 0; // 브랜드 띠 + 점자와의 간격 3mm
     if (els.autoSize.checked) {
-      const m = 6;
+      const m = 6, mV = 4.5; // 좌우 6mm, 상하 4.5mm (상단 여백은 타이트하게)
       const reqW = Math.max(comp ? comp.reqW : bl.blockW, brandOn ? brandW + BRAND_MARGIN * 2 - m * 2 : 0);
       const reqH = comp ? comp.totalH : bl.blockH;
       els.plateW.value = Math.max(Math.ceil(reqW + m * 2), 20);
-      els.plateH.value = Math.max(Math.ceil(reqH + m * 2 + (brandOn ? brandH : 0)), 20);
+      els.plateH.value = Math.max(Math.ceil(reqH + mV * 2 + brandZone), 20);
     }
     els.plateW.disabled = els.plateH.disabled = els.autoSize.checked;
 
@@ -108,11 +109,13 @@
     const sink = Math.min(0.4, plate.thickness / 2);
 
     // 양각 텍스트 솔리드 생성
-    let specGeo = spec;
+    // 브랜드 각인이 있으면 콘텐츠를 그만큼 위로 밀어 점자-브랜드 간격 확보
+    const shiftY = brandZone / 2;
+    let specGeo = shiftY ? { ...spec, offsetY: shiftY } : spec;
     const extras = [];
     if (comp) {
-      specGeo = { ...spec, offsetY: -comp.totalH / 2 + bl.blockH / 2 }; // 점자를 아래쪽으로
-      const topY = comp.totalH / 2;
+      specGeo = { ...spec, offsetY: shiftY - comp.totalH / 2 + bl.blockH / 2 }; // 점자를 아래쪽으로
+      const topY = shiftY + comp.totalH / 2;
       comp.baselines = [];
       comp.rawLines.forEach((l, i) => {
         const baselineY = topY - comp.asc - i * comp.lineH;
