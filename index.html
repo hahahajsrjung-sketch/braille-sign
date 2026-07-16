@@ -1,144 +1,381 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>점자 안내판 3D 생성기</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Braille Sign — 점자 안내판 3D 생성기</title>
+<meta name="description" content="문구 하나면, 한국 점자 규정에 맞는 3D 프린팅용 점자 안내판 STL이 나온다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-  :root {
-    --bg: #f5f6f8; --panel: #ffffff; --ink: #1a1d21; --sub: #5b6470;
-    --accent: #2563eb; --accent-ink: #ffffff; --line: #e2e6ec; --warn: #b45309;
+  :root{
+    --bg:#0a0a0a; --fg:#f5f5f5; --dim:#8a8a8a; --line:#2a2a2a;
+    --en:'Kanit',sans-serif; --ko:'Pretendard Variable',Pretendard,sans-serif;
   }
-  * { box-sizing: border-box; }
-  @font-face {
-    font-family: 'NanumGothicLocal';
-    src: url('vendor/fonts/NanumGothic-Bold.ttf') format('truetype');
-    font-weight: 700;
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--fg);font-family:var(--ko);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  ::selection{background:#fff;color:#000}
+
+  /* ---------- HERO ---------- */
+  .hero{position:relative;height:100svh;display:flex;flex-direction:column;padding:28px clamp(20px,4vw,56px)}
+  .nav{display:flex;justify-content:space-between;align-items:center;
+    font-family:var(--en);font-weight:300;font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+    opacity:0;animation:fadeUp .8s ease-out 0s forwards}
+  .nav .links{display:flex;gap:clamp(16px,3vw,36px)}
+  .nav a{color:var(--dim);transition:color .25s}
+  .nav a:hover{color:var(--fg)}
+  .hero-type{margin-top:auto;text-align:center;pointer-events:none;
+    opacity:0;animation:fadeUp 1s ease-out .15s forwards}
+  .hero-type h1{
+    font-family:var(--en);font-weight:500;line-height:.92;letter-spacing:-.02em;
+    font-size:clamp(52px,15vw,220px);text-transform:uppercase;white-space:nowrap;
+    background:linear-gradient(180deg,#3a3a3a 0%,#ffffff 85%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+  .hero-logo{margin:auto;display:flex;align-items:center;justify-content:center;
+    width:clamp(120px,18vw,200px);height:clamp(120px,18vw,200px);
+    opacity:0;animation:fadeUp .9s ease-out .6s forwards;will-change:transform}
+  .hero-logo svg{width:100%;height:100%}
+  .hero-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+  .tagline{font-size:clamp(13px,1.4vw,16px);color:var(--dim);max-width:340px;line-height:1.6;
+    opacity:0;animation:fadeUp .8s ease-out .35s forwards}
+  .cta{flex-shrink:0;font-family:var(--en);font-weight:400;font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+    border:1px solid var(--fg);border-radius:999px;padding:14px 30px;color:var(--fg);
+    transition:background .3s,color .3s;opacity:0;animation:fadeUp .8s ease-out .5s forwards}
+  .cta:hover{background:var(--fg);color:#000}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+  /* ---------- MARQUEE ---------- */
+  .marquee{padding:clamp(60px,10vh,120px) 0;overflow:hidden;display:flex;flex-direction:column;gap:14px}
+  .m-row{display:flex;gap:14px;width:max-content;will-change:transform}
+  .tile{display:flex;align-items:center;gap:14px;flex-shrink:0;
+    border:1px solid var(--line);border-radius:16px;padding:18px 24px;background:#111}
+  .tile svg{width:26px;height:26px;stroke:var(--fg);stroke-width:1.3;fill:none;flex-shrink:0}
+  .tile b{font-family:var(--en);font-weight:400;font-size:14px;letter-spacing:.08em;text-transform:uppercase;display:block}
+  .tile span{font-size:12.5px;color:var(--dim);display:block;margin-top:2px}
+
+  /* ---------- ABOUT ---------- */
+  .about{position:relative;min-height:100svh;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;padding:80px clamp(20px,6vw,80px);overflow:hidden}
+  .giant{font-family:var(--en);font-weight:500;text-transform:uppercase;letter-spacing:-.02em;line-height:1;
+    font-size:clamp(60px,13vw,190px);
+    background:linear-gradient(180deg,#3a3a3a,#fff);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+  .about p{max-width:760px;margin-top:44px;font-size:clamp(17px,2.3vw,26px);line-height:1.75;font-weight:450;word-break:keep-all}
+  .about p .ch{opacity:.2;transition:opacity .18s linear}
+  .corner{position:absolute;width:110px;height:110px;stroke:#3a3a3a;stroke-width:1.5;fill:none;
+    opacity:0;transition:opacity .9s ease,transform .9s ease}
+  .corner.tl{top:36px;left:36px;transform:translateX(-60px)}
+  .corner.tr{top:36px;right:36px;transform:translateX(60px)}
+  .corner.bl{bottom:36px;left:36px;transform:translateX(-60px)}
+  .corner.br{bottom:36px;right:36px;transform:translateX(60px)}
+  .about.in .corner{opacity:1;transform:none}
+
+  /* ---------- FEATURES ---------- */
+  .features{background:#f5f5f5;color:#0a0a0a;border-radius:60px 60px 0 0;
+    padding:clamp(70px,12vh,140px) clamp(20px,6vw,90px) clamp(120px,18vh,220px)}
+  .features .giant{background:linear-gradient(180deg,#000,#777);
+    -webkit-background-clip:text;background-clip:text}
+  .f-list{margin-top:clamp(40px,8vh,90px)}
+  .f-item{display:flex;gap:clamp(20px,5vw,70px);align-items:baseline;
+    padding:clamp(26px,4vh,44px) 0;border-top:1px solid #d5d5d5;
+    opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+  .f-item.in{opacity:1;transform:none}
+  .f-num{font-family:var(--en);font-weight:200;font-size:clamp(44px,10vw,110px);line-height:1;color:#0a0a0a;flex-shrink:0}
+  .f-item h3{font-size:clamp(19px,2.4vw,28px);font-weight:700;word-break:keep-all}
+  .f-item p{margin-top:10px;font-size:clamp(14px,1.5vw,16.5px);line-height:1.7;color:#555;max-width:640px;word-break:keep-all}
+
+  /* ---------- SCREENS ---------- */
+  .screens{background:var(--bg);border-radius:60px 60px 0 0;margin-top:-70px;position:relative;
+    padding:clamp(70px,12vh,140px) clamp(16px,5vw,80px) clamp(80px,14vh,160px)}
+  .screens .giant{text-align:center;display:block}
+  .stack{margin-top:clamp(40px,8vh,90px);display:flex;flex-direction:column;gap:clamp(30px,6vh,60px)}
+  .card{position:sticky;top:clamp(70px,10vh,110px);
+    border:1px solid var(--line);border-radius:28px;background:#101010;
+    padding:clamp(26px,4vw,52px);display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,50px);
+    min-height:clamp(380px,55vh,520px);will-change:transform;transform-origin:top center}
+  .card .meta{display:flex;flex-direction:column}
+  .c-num{font-family:var(--en);font-weight:200;font-size:clamp(50px,8vw,96px);line-height:1;color:#333}
+  .c-cat{font-family:var(--en);font-weight:300;font-size:11.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--dim);margin-top:18px}
+  .card h3{font-size:clamp(22px,3vw,34px);font-weight:700;margin-top:10px;word-break:keep-all}
+  .card .meta p{margin-top:14px;color:var(--dim);font-size:14.5px;line-height:1.7;max-width:380px;word-break:keep-all}
+  .ghost{margin-top:auto;align-self:flex-start;font-family:var(--en);font-size:12px;font-weight:400;
+    letter-spacing:.14em;text-transform:uppercase;border:1px solid #444;border-radius:999px;
+    padding:11px 24px;color:var(--fg);transition:border-color .3s,background .3s,color .3s;margin-top:26px}
+  .ghost:hover{background:var(--fg);color:#000;border-color:var(--fg)}
+  .mock{border:1px solid var(--line);border-radius:18px;background:#161616;padding:22px;
+    display:flex;flex-direction:column;gap:12px;justify-content:center;overflow:hidden}
+  .sk{background:#262626;border-radius:8px}
+  .mock .dotrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .bcell{display:grid;grid-template-columns:repeat(2,10px);grid-auto-rows:10px;gap:5px;padding:6px;
+    border:1px solid #2e2e2e;border-radius:6px}
+  .bcell i{border-radius:50%;background:#2a2a2a}
+  .bcell i.on{background:#e8e8e8}
+  .plate{border:1px solid #3a3a3a;border-radius:14px;background:#1d1d1d;padding:20px;
+    display:flex;flex-direction:column;gap:14px;align-items:center}
+  .plate .dots{display:flex;gap:14px}
+  .plate .dots .bcell{border:none;padding:0}
+  .stlrow{display:flex;align-items:center;gap:12px;border:1px solid #2e2e2e;border-radius:12px;padding:14px 16px}
+  .stlrow svg{width:22px;height:22px;stroke:#e8e8e8;stroke-width:1.3;fill:none;flex-shrink:0}
+
+  footer{padding:60px clamp(20px,4vw,56px);display:flex;justify-content:space-between;align-items:center;
+    border-top:1px solid var(--line);color:var(--dim);font-size:12.5px;flex-wrap:wrap;gap:12px}
+  footer .brand{font-family:var(--en);letter-spacing:.2em;text-transform:uppercase;font-size:12px}
+
+  @media(max-width:720px){
+    .card{grid-template-columns:1fr;min-height:auto}
+    .mock{min-height:200px}
+    .hero-type h1{font-size:16vw;white-space:normal}
+    .corner{width:64px;height:64px}
+    .features,.screens{border-radius:32px 32px 0 0}
   }
-  body { margin: 0; font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background: var(--bg); color: var(--ink); }
-  header { padding: 18px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
-  header h1 { margin: 0; font-size: 19px; }
-  header p { margin: 4px 0 0; font-size: 13px; color: var(--sub); }
-  main { display: grid; grid-template-columns: 360px 1fr; gap: 16px; padding: 16px 24px; max-width: 1280px; margin: 0 auto; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-  .panel h2 { margin: 0 0 10px; font-size: 14px; color: var(--sub); font-weight: 600; }
-  label { display: block; font-size: 12.5px; color: var(--sub); margin: 10px 0 4px; }
-  textarea, input[type=number], select {
-    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
-    font-size: 14px; font-family: inherit; background: #fff; color: var(--ink);
+  @media(prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+    html{scroll-behavior:auto}
+    .about p .ch{opacity:1}
+    .f-item{opacity:1;transform:none}
   }
-  textarea { resize: vertical; min-height: 64px; }
-  .row { display: flex; gap: 8px; }
-  .row > div { flex: 1; }
-  button {
-    padding: 10px 14px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600;
-    cursor: pointer; background: var(--accent); color: var(--accent-ink); font-family: inherit;
-  }
-  button.secondary { background: #eef1f5; color: var(--ink); }
-  button:disabled { opacity: .5; cursor: default; }
-  .btnrow { display: flex; gap: 8px; margin-top: 14px; }
-  .btnrow button { flex: 1; }
-  details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
-  summary { font-size: 13px; color: var(--sub); cursor: pointer; }
-  #brailleText { font-size: 30px; line-height: 1.5; letter-spacing: 2px; word-break: break-all; margin: 4px 0 8px; }
-  #breakdown { font-size: 12px; color: var(--sub); display: flex; flex-wrap: wrap; gap: 4px; }
-  #breakdown span { border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; background: #fafbfc; }
-  #warnings { color: var(--warn); font-size: 13px; margin-top: 8px; white-space: pre-line; }
-  #viewer3d { width: 100%; height: 380px; border-radius: 8px; background: #dfe3e9; display: block; }
-  #topview { width: 100%; border-radius: 8px; background: #fff; border: 1px solid var(--line); display: block; margin-top: 10px; }
-  .hint { font-size: 12px; color: var(--sub); margin-top: 8px; line-height: 1.6; }
-  .sizeinfo { font-size: 12.5px; color: var(--sub); margin-top: 6px; }
-  .sizeinfo b { color: var(--ink); }
 </style>
 </head>
 <body>
-<header>
-  <h1>점자 안내판 3D 생성기</h1>
-  <p>문구를 입력하면 한국 점자 규정에 맞는 점자판 STL 파일을 만들어 3D 프린터로 출력할 수 있습니다.</p>
+
+<!-- HERO -->
+<header class="hero">
+  <nav class="nav">
+    <span>Braille&nbsp;Sign</span>
+    <div class="links">
+      <a href="#about">About</a>
+      <a href="#features">Features</a>
+      <a href="#screens">Screens</a>
+      <a href="app.html">Demo</a>
+    </div>
+  </nav>
+
+  <div class="hero-logo" id="magnet" aria-hidden="true">
+    <svg viewBox="0 0 100 100">
+      <!-- 점자 셀 로고: 2×3 dot cell -->
+      <circle cx="32" cy="22" r="9" fill="#f5f5f5"/>
+      <circle cx="68" cy="22" r="9" fill="none" stroke="#3a3a3a" stroke-width="2"/>
+      <circle cx="32" cy="50" r="9" fill="none" stroke="#3a3a3a" stroke-width="2"/>
+      <circle cx="68" cy="50" r="9" fill="#f5f5f5"/>
+      <circle cx="32" cy="78" r="9" fill="#f5f5f5"/>
+      <circle cx="68" cy="78" r="9" fill="none" stroke="#3a3a3a" stroke-width="2"/>
+    </svg>
+  </div>
+
+  <div class="hero-type"><h1>Braille Sign</h1></div>
+
+  <div class="hero-foot">
+    <p class="tagline">문구 하나면, 한국 점자 규정에 맞는<br>3D 프린팅용 점자 안내판 STL이 나온다.</p>
+    <a class="cta" href="app.html">지금 만들어보기 →</a>
+  </div>
 </header>
-<main>
-  <section class="panel">
-    <h2>설정</h2>
-    <label for="text">문구 (한글 / 영어 / 숫자, 여러 줄 가능)</label>
-    <textarea id="text" spellcheck="false">열림</textarea>
 
-    <label for="signMode">표시 방식</label>
-    <select id="signMode">
-      <option value="both" selected>글자(묵자) + 점자 — 권장</option>
-      <option value="braille">점자만</option>
-    </select>
+<!-- MARQUEE -->
+<section class="marquee" aria-hidden="true">
+  <div class="m-row" id="rowA"></div>
+  <div class="m-row" id="rowB"></div>
+</section>
 
-    <div class="row" id="textOpts">
-      <div><label>글자 크기 (mm)</label><input type="number" id="textSize" value="10" min="4" step="1"></div>
-      <div><label>글자 돌출 (mm)</label><input type="number" id="textRelief" value="0.8" min="0.3" step="0.1"></div>
-    </div>
+<!-- ABOUT -->
+<section class="about" id="about">
+  <svg class="corner tl" viewBox="0 0 110 110"><path d="M4 40 V4 H40 M20 20 h30"/></svg>
+  <svg class="corner tr" viewBox="0 0 110 110"><path d="M70 4 H106 V40 M60 20 h30"/></svg>
+  <svg class="corner bl" viewBox="0 0 110 110"><path d="M4 70 V106 H40 M20 90 h30"/></svg>
+  <svg class="corner br" viewBox="0 0 110 110"><path d="M106 70 V106 H70 M60 90 h30"/></svg>
+  <h2 class="giant">About</h2>
+  <p id="reveal">점자는 아무렇게나 찍으면 안 됩니다. '나이'를 잘못 줄여 쓰면 '니'로 읽힙니다. Braille Sign은 한국 점자 규정 2024에 맞춰 점역하고, 표준 규격의 돔형 점과 양각 묵자를 판 위에 배치해, 슬라이서에 바로 넣을 수 있는 STL을 만듭니다. 설치 없이, 브라우저에서.</p>
+</section>
 
-    <label style="display:flex;align-items:center;gap:6px;margin-top:8px;">
-      <input type="checkbox" id="brandMark" checked style="width:auto"> 우측 아래 "SightSpace" 새김
-    </label>
+<!-- FEATURES -->
+<section class="features" id="features">
+  <h2 class="giant">Features</h2>
+  <div class="f-list">
+    <div class="f-item"><div class="f-num">01</div><div><h3>규정 점역, 두 엔진 교차 검증</h3><p>braillify(Rust→wasm)와 내장 엔진이 같은 문구를 각자 점역해 서로 검증합니다. 약자·된소리표·붙임표·수표·로마자표까지 한국 점자 규정 2024 그대로.</p></div></div>
+    <div class="f-item"><div class="f-num">02</div><div><h3>표준 규격 돔형 점</h3><p>지름 1.5mm · 높이 0.7mm · 점간 2.5mm — 점자 규격은 고정하고 판 크기만 바뀝니다. 읽히는 점자를 위한 최소 조건.</p></div></div>
+    <div class="f-item"><div class="f-num">03</div><div><h3>묵자 양각 복합 레이아웃</h3><p>나눔고딕 글리프를 윤곽·구멍으로 분류해 삼각화하고, 점자와 나란히 양각합니다. 보이는 글자와 만져지는 글자가 한 판에.</p></div></div>
+    <div class="f-item"><div class="f-num">04</div><div><h3>자동 판 레이아웃</h3><p>문구 길이에 맞춰 판 크기를 자동 계산하고, 라운드 모서리와 브랜드 각인 영역까지 배치합니다. 수동 크기 지정도 가능.</p></div></div>
+    <div class="f-item"><div class="f-num">05</div><div><h3>매니폴드 STL 내보내기</h3><p>바이너리 STL, 매니폴드 보장. 다운로드해서 슬라이서에 바로 넣으면 끝입니다.</p></div></div>
+  </div>
+</section>
 
-    <label style="display:flex;align-items:center;gap:6px;margin-top:8px;">
-      <input type="checkbox" id="autoSize" checked style="width:auto"> 판 크기 자동 (문구에 맞춤)
-    </label>
+<!-- SCREENS -->
+<section class="screens" id="screens">
+  <h2 class="giant">Screens</h2>
+  <div class="stack" id="stack">
 
-    <div class="row">
-      <div><label for="plateW">가로 (mm)</label><input type="number" id="plateW" value="70" min="10" step="1"></div>
-      <div><label for="plateH">세로 (mm)</label><input type="number" id="plateH" value="30" min="10" step="1"></div>
-      <div><label for="plateT">두께 (mm)</label><input type="number" id="plateT" value="3" min="1" step="0.5"></div>
-    </div>
-    <div class="sizeinfo" id="sizeInfo"></div>
-
-    <details>
-      <summary>점자 규격 (표준 규격 기본값 — 임의 변경 시 규격 위반 주의)</summary>
-      <div class="row">
-        <div><label>점 지름 (mm)</label><input type="number" id="dotDia" value="1.5" step="0.1" min="1"></div>
-        <div><label>점 높이 (mm)</label><input type="number" id="dotH" value="0.7" step="0.1" min="0.3"></div>
+    <div class="card">
+      <div class="meta">
+        <div class="c-num">01</div>
+        <div class="c-cat">Translate</div>
+        <h3>점역 — 글자별 해설과 함께</h3>
+        <p>"열림"이라고 치면 규정대로 점역하고, 글자마다 어떤 규칙(약자·된소리·붙임표)이 적용됐는지 풀어 보여줍니다.</p>
+        <a class="ghost" href="app.html">점역해보기</a>
       </div>
-      <div class="row">
-        <div><label>점 간격 (mm)</label><input type="number" id="dotPitch" value="2.5" step="0.1"></div>
-        <div><label>칸 간격 (mm)</label><input type="number" id="cellPitch" value="6.0" step="0.1"></div>
-        <div><label>줄 간격 (mm)</label><input type="number" id="linePitch" value="10.0" step="0.5"></div>
+      <div class="mock">
+        <div class="sk" style="height:40px;width:100%"></div>
+        <div class="dotrow">
+          <div class="bcell"><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+          <div class="bcell"><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i></div>
+          <div class="bcell"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i class="on"></i></div>
+          <div class="bcell"><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+        </div>
+        <div class="sk" style="height:12px;width:78%"></div>
+        <div class="sk" style="height:12px;width:62%"></div>
       </div>
-      <label>점 모양</label>
-      <select id="dotShape">
-        <option value="dome" selected>돔형 (반구, 표준 권장)</option>
-        <option value="cone">원뿔대형 (FDM 출력 안정적)</option>
-      </select>
-      <label>판 모서리 라운드 (mm)</label>
-      <input type="number" id="cornerR" value="3" min="0" step="1">
-      <label style="display:flex;align-items:center;gap:6px;margin-top:8px;">
-        <input type="checkbox" id="useAbbr" checked style="width:auto"> 약자 사용 (한국 점자 규정 기본)
-      </label>
-    </details>
-
-    <div class="btnrow">
-      <button id="downloadBtn">STL 다운로드</button>
     </div>
-    <div class="hint">
-      · 점자 크기는 표준 규격이라 판 크기와 무관하게 고정됩니다 — 문구가 판보다 크면 경고가 표시됩니다.<br>
-      · FDM 프린터는 노즐 0.4mm, 레이어 0.1~0.15mm, 점이 위를 향하게 출력하세요. 레진(SLA) 프린터가 점 품질이 가장 좋습니다.
+
+    <div class="card">
+      <div class="meta">
+        <div class="c-num">02</div>
+        <div class="c-cat">Preview</div>
+        <h3>3D 미리보기 — 판 위 그대로</h3>
+        <p>돔형 점과 양각 묵자가 실제 배치될 모습을 실시간으로 확인하고, 판 크기·모서리·각인을 조정합니다.</p>
+        <a class="ghost" href="app.html">미리보기</a>
+      </div>
+      <div class="mock">
+        <div class="plate">
+          <div class="sk" style="height:16px;width:70%"></div>
+          <div class="dots">
+            <div class="bcell"><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i></div>
+            <div class="bcell"><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i></div>
+            <div class="bcell"><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i></div>
+          </div>
+          <div class="sk" style="height:8px;width:36%"></div>
+        </div>
+      </div>
     </div>
-  </section>
 
-  <section class="panel">
-    <h2>미리보기</h2>
-    <div id="brailleText"></div>
-    <div id="breakdown"></div>
-    <div id="warnings"></div>
-    <canvas id="viewer3d"></canvas>
-    <canvas id="topview" height="200"></canvas>
-  </section>
-</main>
+    <div class="card">
+      <div class="meta">
+        <div class="c-num">03</div>
+        <div class="c-cat">Export</div>
+        <h3>STL — 슬라이서에 바로</h3>
+        <p>매니폴드가 보장된 바이너리 STL을 내려받아 3D 프린터 슬라이서에 바로 넣습니다. 프린트하면 안내판 완성.</p>
+        <a class="ghost" href="app.html">STL 만들기</a>
+      </div>
+      <div class="mock">
+        <div class="stlrow">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+          <div style="flex:1"><div class="sk" style="height:12px;width:60%"></div><div class="sk" style="height:9px;width:38%;margin-top:6px"></div></div>
+        </div>
+        <div class="sk" style="height:12px;width:84%"></div>
+        <div class="sk" style="height:12px;width:70%"></div>
+        <div class="sk" style="height:44px;width:100%;border-radius:999px"></div>
+      </div>
+    </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="vendor/opentype/opentype.min.js"></script>
-<script src="vendor/earcut/earcut.min.js"></script>
-<script src="braille.js"></script>
-<script src="geometry.js"></script>
-<script src="textgeo.js"></script>
-<script src="app.js"></script>
-<script type="module" src="vendor/braillify/browser.js"></script>
+  </div>
+</section>
+
+<footer>
+  <span class="brand">Braille Sign · SightSpace</span>
+  <span><a href="https://github.com/hahahajsrjung-sketch/braille-sign">GitHub</a> · <a href="app.html">Demo</a></span>
+</footer>
+
+<script>
+(function(){
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- 마퀴 타일 ---- */
+  const TILES=[
+    ['규정 2024','한국 점자 규정 그대로 점역','M4 6h16M4 12h10M4 18h14'],
+    ['약자·된소리','줄임 규칙 자동 적용','M6 4l-2 8h4l-2 8M14 4h6l-4 7h5'],
+    ['교차 검증','두 엔진이 서로 확인','M5 12l4 4L19 6'],
+    ['돔형 점','1.5 × 0.7 × 2.5mm 표준','M4 18a8 8 0 0116 0M2 18h20'],
+    ['묵자 양각','보이는 글자도 함께','M6 20V6a2 2 0 012-2h8a2 2 0 012 2v14M6 12h12'],
+    ['자동 크기','문구에 맞춘 판 계산','M4 4h16v16H4zM9 4v16M4 9h16'],
+    ['라운드 판','모서리·각인 옵션','M4 12a8 8 0 018-8h8v8a8 8 0 01-8 8H4z'],
+    ['매니폴드 STL','슬라이서 바로 투입','M12 2l9 5v10l-9 5-9-5V7zM12 2v20M3 7l18 10M21 7L3 17'],
+  ];
+  const tile = t=>`<div class="tile"><svg viewBox="0 0 24 24"><path d="${t[2]}"/></svg><div><b>${t[0]}</b><span>${t[1]}</span></div></div>`;
+  const html = TILES.map(tile).join('');
+  const rowA=document.getElementById('rowA'), rowB=document.getElementById('rowB');
+  rowA.innerHTML=html+html+html;
+  rowB.innerHTML=html+html+html;
+
+  /* ---- 마그넷 로고 ---- */
+  const magnet=document.getElementById('magnet');
+  if(!reduced && matchMedia('(pointer:fine)').matches){
+    document.addEventListener('mousemove',e=>{
+      const r=magnet.getBoundingClientRect();
+      const cx=r.left+r.width/2, cy=r.top+r.height/2;
+      const dx=e.clientX-cx, dy=e.clientY-cy;
+      const dist=Math.hypot(dx,dy);
+      if(dist<r.width*1.6){
+        magnet.style.transition='transform .3s ease-out';
+        magnet.style.transform=`translate(${dx/3}px,${dy/3}px)`;
+      }else{
+        magnet.style.transition='transform .6s ease-in-out';
+        magnet.style.transform='translate(0,0)';
+      }
+    });
+  }
+
+  /* ---- 글자 리빌 준비 ---- */
+  const rev=document.getElementById('reveal');
+  const chars=[];
+  if(!reduced){
+    const text=rev.textContent; rev.textContent='';
+    for(const ch of text){
+      const s=document.createElement('span');
+      s.className='ch'; s.textContent=ch;
+      rev.appendChild(s); chars.push(s);
+    }
+  }
+
+  /* ---- IntersectionObserver: 코너 장식 + FEATURES ---- */
+  const io=new IntersectionObserver(es=>es.forEach(e=>{
+    if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
+  }),{threshold:.18});
+  io.observe(document.querySelector('.about'));
+  document.querySelectorAll('.f-item').forEach((el,i)=>{
+    el.style.transitionDelay=(i*0.1)+'s'; io.observe(el);
+  });
+
+  /* ---- 스크롤 핸들러 (rAF 하나로 통합) ---- */
+  const cards=[...document.querySelectorAll('.card')];
+  let ticking=false;
+  function onScroll(){
+    if(ticking)return; ticking=true;
+    requestAnimationFrame(()=>{
+      ticking=false;
+      const y=window.scrollY, vh=innerHeight;
+
+      if(!reduced){
+        // 마퀴: 윗줄 오른쪽, 아랫줄 왼쪽
+        const w=rowA.scrollWidth/3;
+        const off=(y*0.3)%w;
+        rowA.style.transform=`translateX(${-w+off}px)`;
+        rowB.style.transform=`translateX(${-off}px)`;
+
+        // 글자 리빌
+        if(chars.length){
+          const r=rev.getBoundingClientRect();
+          const start=vh*0.8, end=vh*0.2;
+          const p=Math.min(1,Math.max(0,(start-r.top)/(start-end+r.height)));
+          const n=Math.floor(p*chars.length);
+          for(let i=0;i<chars.length;i++) chars[i].style.opacity=i<n?'1':'.2';
+        }
+
+        // 스티키 스택: 뒤 카드 스케일 다운
+        cards.forEach((c,i)=>{
+          const remaining=cards.length-1-i;
+          if(!remaining){c.style.transform='';return;}
+          const next=cards[i+1].getBoundingClientRect();
+          const covered=Math.min(1,Math.max(0,1-(next.top-vh*0.12)/(vh*0.7)));
+          c.style.transform=`scale(${1-remaining*0.05*covered})`;
+        });
+      }
+    });
+  }
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',onScroll);
+  onScroll();
+})();
+</script>
 </body>
 </html>

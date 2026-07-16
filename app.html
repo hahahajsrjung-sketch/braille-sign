@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>점자 안내판 3D 생성기</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --ink: #1a1d21; --sub: #5b6470;
+    --accent: #2563eb; --accent-ink: #ffffff; --line: #e2e6ec; --warn: #b45309;
+  }
+  * { box-sizing: border-box; }
+  @font-face {
+    font-family: 'NanumGothicLocal';
+    src: url('vendor/fonts/NanumGothic-Bold.ttf') format('truetype');
+    font-weight: 700;
+  }
+  body { margin: 0; font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 18px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 19px; }
+  header p { margin: 4px 0 0; font-size: 13px; color: var(--sub); }
+  main { display: grid; grid-template-columns: 360px 1fr; gap: 16px; padding: 16px 24px; max-width: 1280px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .panel h2 { margin: 0 0 10px; font-size: 14px; color: var(--sub); font-weight: 600; }
+  label { display: block; font-size: 12.5px; color: var(--sub); margin: 10px 0 4px; }
+  textarea, input[type=number], select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    font-size: 14px; font-family: inherit; background: #fff; color: var(--ink);
+  }
+  textarea { resize: vertical; min-height: 64px; }
+  .row { display: flex; gap: 8px; }
+  .row > div { flex: 1; }
+  button {
+    padding: 10px 14px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; background: var(--accent); color: var(--accent-ink); font-family: inherit;
+  }
+  button.secondary { background: #eef1f5; color: var(--ink); }
+  button:disabled { opacity: .5; cursor: default; }
+  .btnrow { display: flex; gap: 8px; margin-top: 14px; }
+  .btnrow button { flex: 1; }
+  details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+  summary { font-size: 13px; color: var(--sub); cursor: pointer; }
+  #brailleText { font-size: 30px; line-height: 1.5; letter-spacing: 2px; word-break: break-all; margin: 4px 0 8px; }
+  #breakdown { font-size: 12px; color: var(--sub); display: flex; flex-wrap: wrap; gap: 4px; }
+  #breakdown span { border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; background: #fafbfc; }
+  #warnings { color: var(--warn); font-size: 13px; margin-top: 8px; white-space: pre-line; }
+  #viewer3d { width: 100%; height: 380px; border-radius: 8px; background: #dfe3e9; display: block; }
+  #topview { width: 100%; border-radius: 8px; background: #fff; border: 1px solid var(--line); display: block; margin-top: 10px; }
+  .hint { font-size: 12px; color: var(--sub); margin-top: 8px; line-height: 1.6; }
+  .sizeinfo { font-size: 12.5px; color: var(--sub); margin-top: 6px; }
+  .sizeinfo b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <h1>점자 안내판 3D 생성기</h1>
+  <p>문구를 입력하면 한국 점자 규정에 맞는 점자판 STL 파일을 만들어 3D 프린터로 출력할 수 있습니다.</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>설정</h2>
+    <label for="text">문구 (한글 / 영어 / 숫자, 여러 줄 가능)</label>
+    <textarea id="text" spellcheck="false">열림</textarea>
+
+    <label for="signMode">표시 방식</label>
+    <select id="signMode">
+      <option value="both" selected>글자(묵자) + 점자 — 권장</option>
+      <option value="braille">점자만</option>
+    </select>
+
+    <div class="row" id="textOpts">
+      <div><label>글자 크기 (mm)</label><input type="number" id="textSize" value="10" min="4" step="1"></div>
+      <div><label>글자 돌출 (mm)</label><input type="number" id="textRelief" value="0.8" min="0.3" step="0.1"></div>
+    </div>
+
+    <label style="display:flex;align-items:center;gap:6px;margin-top:8px;">
+      <input type="checkbox" id="brandMark" checked style="width:auto"> 우측 아래 "SightSpace" 새김
+    </label>
+
+    <label style="display:flex;align-items:center;gap:6px;margin-top:8px;">
+      <input type="checkbox" id="autoSize" checked style="width:auto"> 판 크기 자동 (문구에 맞춤)
+    </label>
+
+    <div class="row">
+      <div><label for="plateW">가로 (mm)</label><input type="number" id="plateW" value="70" min="10" step="1"></div>
+      <div><label for="plateH">세로 (mm)</label><input type="number" id="plateH" value="30" min="10" step="1"></div>
+      <div><label for="plateT">두께 (mm)</label><input type="number" id="plateT" value="3" min="1" step="0.5"></div>
+    </div>
+    <div class="sizeinfo" id="sizeInfo"></div>
+
+    <details>
+      <summary>점자 규격 (표준 규격 기본값 — 임의 변경 시 규격 위반 주의)</summary>
+      <div class="row">
+        <div><label>점 지름 (mm)</label><input type="number" id="dotDia" value="1.5" step="0.1" min="1"></div>
+        <div><label>점 높이 (mm)</label><input type="number" id="dotH" value="0.7" step="0.1" min="0.3"></div>
+      </div>
+      <div class="row">
+        <div><label>점 간격 (mm)</label><input type="number" id="dotPitch" value="2.5" step="0.1"></div>
+        <div><label>칸 간격 (mm)</label><input type="number" id="cellPitch" value="6.0" step="0.1"></div>
+        <div><label>줄 간격 (mm)</label><input type="number" id="linePitch" value="10.0" step="0.5"></div>
+      </div>
+      <label>점 모양</label>
+      <select id="dotShape">
+        <option value="dome" selected>돔형 (반구, 표준 권장)</option>
+        <option value="cone">원뿔대형 (FDM 출력 안정적)</option>
+      </select>
+      <label>판 모서리 라운드 (mm)</label>
+      <input type="number" id="cornerR" value="3" min="0" step="1">
+      <label style="display:flex;align-items:center;gap:6px;margin-top:8px;">
+        <input type="checkbox" id="useAbbr" checked style="width:auto"> 약자 사용 (한국 점자 규정 기본)
+      </label>
+    </details>
+
+    <div class="btnrow">
+      <button id="downloadBtn">STL 다운로드</button>
+    </div>
+    <div class="hint">
+      · 점자 크기는 표준 규격이라 판 크기와 무관하게 고정됩니다 — 문구가 판보다 크면 경고가 표시됩니다.<br>
+      · FDM 프린터는 노즐 0.4mm, 레이어 0.1~0.15mm, 점이 위를 향하게 출력하세요. 레진(SLA) 프린터가 점 품질이 가장 좋습니다.
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>미리보기</h2>
+    <div id="brailleText"></div>
+    <div id="breakdown"></div>
+    <div id="warnings"></div>
+    <canvas id="viewer3d"></canvas>
+    <canvas id="topview" height="200"></canvas>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="vendor/opentype/opentype.min.js"></script>
+<script src="vendor/earcut/earcut.min.js"></script>
+<script src="braille.js"></script>
+<script src="geometry.js"></script>
+<script src="textgeo.js"></script>
+<script src="app.js"></script>
+<script type="module" src="vendor/braillify/browser.js"></script>
+</body>
+</html>

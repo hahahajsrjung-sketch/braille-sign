@@ -2,7 +2,7 @@
 
 문구를 입력하면 **한국 점자 규정에 맞는 3D 프린팅용 점자 안내판(STL)** 을 만들어 주는 웹앱. 설치 없이 브라우저에서 돌아간다.
 
-**👉 바로 쓰기: https://hahahajsrjung-sketch.github.io/braille-sign/**
+**👉 바로 쓰기: https://hahahajsrjung-sketch.github.io/braille-sign/app.html** · [소개 랜딩](https://hahahajsrjung-sketch.github.io/braille-sign/)
 
 > "점자는 아무렇게나 찍으면 안 된다. '나이'를 잘못 줄여 쓰면 '니'로 읽힌다.
 > 규정을 지키지 않은 점자판은 장식이지 안내판이 아니다."
@@ -48,7 +48,7 @@
 
 ## 빠른 시작
 
-그냥 쓰려면 → https://hahahajsrjung-sketch.github.io/braille-sign/
+그냥 쓰려면 → https://hahahajsrjung-sketch.github.io/braille-sign/app.html (루트는 소개 랜딩)
 
 로컬 실행 (빌드 없음):
 
